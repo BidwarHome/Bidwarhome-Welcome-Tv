@@ -1,0 +1,31 @@
+# Descarga una vez los temas de las teles (Free Music Archive), les baja el volumen y los guarda en musica/
+# Autor: Veslair music, disco "Mistletoe Jazz Club", licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+name: Musica de las teles
+on:
+  push:
+    branches: [musica]
+    paths: ['.github/workflows/musica.yml']
+permissions:
+  contents: write
+jobs:
+  musica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Descargar y ajustar volumen
+        run: |
+          set -eu
+          mkdir -p musica
+          printf 'Temas de Veslair music, disco Mistletoe Jazz Club. Licencia CC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nCambios: volumen reducido.\n\n' > musica/LICENCIAS.txt
+          for t in frosted-glass-lounge garland-avenue-stroll after-the-party-piano bourbon-by-the-tree late-train-to-the-cabin candlelit-cocktail-hour snowbound-bossa ember-and-ivory hotel-lobby-december snowglobe-serenade cranberry-martini starry-rooftop-waltz pine-needle-blues velvet-snowfall snow-on-the-saxophone midnight-on-mulberry-lane; do
+            curl -fsSL --retry 3 -A Mozilla/5.0 -o /tmp/o.mp3 "https://freemusicarchive.org/track/$t/stream/"
+            ffmpeg -v error -y -i /tmp/o.mp3 -map 0:a -map_metadata -1 -af loudnorm=I=-26:TP=-6:LRA=11 -ar 44100 -b:a 112k "musica/$t.mp3"
+            echo "$t: https://freemusicarchive.org/music/veslair-music/mistletoe-jazz-club/$t/" >> musica/LICENCIAS.txt
+          done
+          test "$(ls musica/*.mp3 | wc -l)" = 16
+      - name: Guardar
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add musica && git commit -m "Musica de fondo para las teles" && git push
