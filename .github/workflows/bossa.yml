@@ -1,0 +1,41 @@
+# Descarga una vez los temas de bossa nova de las teles (Free Music Archive), les baja el volumen y los guarda en musica/
+name: Bossa nova de las teles
+on:
+  push:
+    branches: [musica]
+    paths: ['.github/workflows/bossa.yml']
+permissions:
+  contents: write
+jobs:
+  bossa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Descargar y ajustar volumen
+        run: |
+          set -eu
+          B=https://creativecommons.org
+          printf 'Bossa nova. Cambios: volumen reducido.\n\n' > musica/LICENCIAS-bossa.txt
+          tema() {
+            curl -fsSL --retry 3 -A Mozilla/5.0 -o /tmp/o.mp3 "https://freemusicarchive.org/track/$1/stream/"
+            ffmpeg -v error -y -i /tmp/o.mp3 -map 0:a -map_metadata -1 -af loudnorm=I=-26:TP=-6:LRA=11 -ar 44100 -b:a 112k "musica/$1.mp3"
+            echo "$1, de $2: https://freemusicarchive.org/music/$3 ($4)" >> musica/LICENCIAS-bossa.txt
+          }
+          BY="CC BY 4.0, $B/licenses/by/4.0/"
+          tema circles-round-the-sun "Mr Smith" mr-smith/streamliner/circles-round-the-sun/ "$BY"
+          tema its-not-over-til-the-bossa-nova "Shane Ivers, silvermansound.com" shane-ivers/single/its-not-over-til-the-bossa-nova/ "$BY"
+          tema brazilian-sunsets Ketsa Ketsa/cc-by-free-to-use-for-anything/brazilian-sunsets/ "$BY"
+          tema life-is-great Ketsa Ketsa/cc-by-free-to-use-for-anything/life-is-great/ "$BY"
+          tema vibrant-life Ketsa Ketsa/upbeat-street/vibrant-life/ "$BY"
+          tema rf-island-hop legacyAlli legacyalli/stragglers/rf-island-hop/ "$BY"
+          tema you-da-bossa Ketsa Ketsa/jazz-hop-1/you-da-bossa/ "$BY"
+          tema bossa-novocaine Ethos ethos/deserted/bossa-novocaine/ "$BY"
+          tema oriental-bossa "John Bartmann" John_Bartmann/chinese-valentine/oriental-bossa/ "CC0, $B/publicdomain/zero/1.0/"
+          tema the-peaceful-islands legacyAlli legacyalli/legacyalli-2026/the-peaceful-islands/ "$BY"
+          test "$(ls musica/*.mp3 | wc -l)" = 26
+      - name: Guardar
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add musica && git commit -m "Bossa nova de fondo para las teles" && git push
